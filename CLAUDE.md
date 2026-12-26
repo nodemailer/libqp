@@ -19,7 +19,7 @@ Written in TypeScript in `src/libqp.ts` and published as a dual package: ES modu
 - `npm run test:fuzz` runs the property and differential tests with 20k inputs and a random seed. `npm run test:mutation` runs mutation testing (`scripts/mutation-test.js`, slow, not in CI).
 - `npm run lint` runs `tsc --noEmit` over `src/` and `test/`, then ESLint (`eslint.config.js`, the shared flat config from nodemailer; the only local addition treats `lib/**/*.js` as CommonJS).
 - `npm run format` / `npm run format:check` (Prettier, `.prettierrc`, 160 columns).
-- `npm run update` refreshes dependencies with ncu; `.ncurc.cjs` keeps `@types/node` on 20.x and TypeScript below 7.
+- `npm run update` refreshes dependencies with ncu; `.ncurc.cjs` keeps `@types/node` on 20.x, TypeScript below 7 and `fast-check` on 4.x (5 is ESM-only and needs Node 22.12), and never bumps `libqp-legacy`, the published 2.1.3 the differential tests compare against.
 
 ## Module format and compatibility
 
@@ -30,9 +30,9 @@ Written in TypeScript in `src/libqp.ts` and published as a dual package: ES modu
 
 ## Platform constraints
 
-Both rules come from EmailEngine, which ships as a `@yao-pkg/pkg` binary: pkg snapshots a CommonJS module graph and cannot load ES modules.
+The CommonJS rule comes from EmailEngine, which ships as a `@yao-pkg/pkg` binary: pkg snapshots a CommonJS module graph and cannot load ES modules. The Node.js minimum is this package's own, EmailEngine itself needs Node 22.19 or newer.
 
-- **Node.js 20 is the minimum supported version.** Runtime code, tests and tooling must work on Node 20, 22 and 24 (`engines.node` is `>=20.0.0`, `@types/node` stays on the 20.x line).
+- **Node.js 20 is the minimum supported version.** Runtime code, tests and tooling must work on Node 20, 22, 24 and latest (`engines.node` is `>=20.0.0`, `@types/node` stays on the 20.x line).
 - **Everything that reaches runtime must be genuinely CommonJS-loadable.** `require()` of the CommonJS build and of every runtime dependency must work with `--no-experimental-require-module`. Node 22+ (and 20.19) can `require()` an ES module by default, which hides an ESM-only dependency until the pkg binary fails. A CommonJS entry that only wraps a dynamic `import()` does not count.
 - **Check:** `npm run test:cjs`. Run it after `npm run update` or any dependency change; CI runs it on Node 22 and 24.
 - There are no runtime dependencies. Should one ever be added, it must be CommonJS; never add or upgrade to an ESM-only dependency, and when a dependency's next major is ESM-only, pin the last CommonJS major in `.ncurc.cjs` (`reject`, or a `target` of `minor`/`patch`) with a comment giving the reason.
